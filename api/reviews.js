@@ -1,4 +1,16 @@
+function setCors(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+}
+
 export default async function handler(req, res) {
+  setCors(res);
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   const apiKey = process.env.ZENROWS_API_KEY;
   const targetUrl = 'https://yandex.ru/profile/90444210208?lang=ru';
 
@@ -15,7 +27,6 @@ export default async function handler(req, res) {
     apiUrl.searchParams.set('url', targetUrl);
     apiUrl.searchParams.set('js_render', 'true');
     apiUrl.searchParams.set('wait', '4000');
-    apiUrl.searchParams.set('premium_proxy', 'true');
 
     const response = await fetch(apiUrl.toString(), {
       method: 'GET',
@@ -24,21 +35,18 @@ export default async function handler(req, res) {
       }
     });
 
+    const html = await response.text();
+
     if (!response.ok) {
-      const text = await response.text();
-      return res.status(502).json({
+      return res.status(response.status).json({
         ok: false,
         error: 'ZenRows request failed',
         status: response.status,
-        details: text.slice(0, 500)
+        details: html.slice(0, 500)
       });
     }
 
-    const html = await response.text();
     const reviews = extractReviews(html);
-
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=86400');
 
     return res.status(200).json({
       ok: true,
@@ -56,7 +64,6 @@ export default async function handler(req, res) {
 
 function extractReviews(html) {
   const cleaned = html.replace(/\n|\r|\t/g, ' ');
-
   const blocks = [
     ...cleaned.matchAll(/business-review-view[^]*?(?=business-review-view|footer|<\/body>)/g)
   ].map(match => match[0]);
