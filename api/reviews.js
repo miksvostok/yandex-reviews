@@ -1,44 +1,138 @@
-import chromium from "chrome-aws-lambda";
-import puppeteer from "puppeteer-core";
-
 export default async function handler(req, res) {
-  try {
-    const browser = await puppeteer.launch({
-      args: chromium.args,
-      executablePath: await chromium.executablePath,
-      headless: chromium.headless,
+  const apiKey = process.env.ZENROWS_API_KEY;
+  const targetUrl = 'https://yandex.ru/profile/90444210208?lang=ru';
+
+  if (!apiKey) {
+    return res.status(500).json({
+      ok: false,
+      error: 'ZENROWS_API_KEY is not configured'
     });
-
-    const page = await browser.newPage();
-
-    await page.goto(
-      "https://yandex.ru/profile/90444210208/reviews/",
-      { waitUntil: "networkidle2", timeout: 0 }
-    );
-
-    await page.waitForSelector(".business-review-view");
-
-    const reviews = await page.evaluate(() => {
-      const items = [];
-
-      document.querySelectorAll(".business-review-view").forEach(el => {
-        items.push({
-          author: el.querySelector(".business-review-view__author")?.innerText || "",
-          text: el.querySelector(".business-review-view__body-text")?.innerText || "",
-          date: el.querySelector(".business-review-view__date")?.innerText || "",
-          rating: el.querySelector(".business-rating-badge-view__rating-text")?.innerText || "5"
-        });
-      });
-
-      return items.slice(0, 6);
-    });
-
-    await browser.close();
-
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.status(200).json(reviews);
-
-  } catch (e) {
-    res.status(500).json({ error: "Ошибка загрузки" });
   }
+
+  try {
+    const apiUrl = new URL('https://api.zenrows.com/v1/');
+    apiUrl.searchParams.set('apikey', apiKey);
+    apiUrl.searchParams.set('url', targetUrl);
+    apiUrl.searchParams.set('js_render', 'true');
+    apiUrl.searchParams.set('wait', '4000');
+    apiUrl.searchParams.set('premium_proxy', 'true');
+
+    const response = await fetch(apiUrl.toString(), {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0'
+      }
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      return res.status(502).json({
+        ok: false,
+        error: 'ZenRows request failed',
+        status: response.status,
+        details: text.slice(0, 500)
+      });
+    }
+
+    const html = await response.text();
+    const reviews = extractReviews(html);
+
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=86400');
+
+    return res.status(200).json({
+      ok: true,
+      count: reviews.length,
+      reviews
+    });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      error: 'Internal error',
+      details: error instanceof Error ? error.message : String(error)
+    });
+  }
+}
+
+function extractReviews(html) {
+  const cleaned = html.replace(/\n|\r|\t/g, ' ');
+
+  const blocks = [
+    ...cleaned.matchAll(/business-review-view[^]*?(?=business-review-view|footer|<\/body>)/g)
+  ].map(match => match[0]);
+
+  const reviews = [];
+
+  for (const block of blocks) {
+    const author =
+      pick(block, [
+        /business-review-view__author[^>]*>(.*?)</i,
+        /orgpage-header-review__author[^>]*>(.*?)</i
+      ]) || 'Аноним';
+
+    const date =
+      pick(block, [
+        /business-review-view__date[^>]*>(.*?)</i
+      ]) || '';
+
+    const text =
+      pick(block, [
+        /business-review-view__body-text[^>]*>(.*?)</i,
+        /span[^>]*class="[^"]*spoiler-view__text[^"]*"[^>]*>(.*?)</i
+      ]) || '';
+
+    const ratingRaw =
+      pick(block, [
+        /rating[^>]*aria-label="([^"]+)"/i,
+        /business-rating-badge-view__rating-text[^>]*>(.*?)</i
+      ]) || '5';
+
+    const review = {
+      author: htmlToText(author),
+      date: htmlToText(date),
+      text: htmlToText(text),
+      rating: normalizeRating(htmlToText(ratingRaw))
+    };
+
+    if (review.text && review.text.length > 20) {
+      reviews.push(review);
+    }
+  }
+
+  return uniqueByText(reviews).slice(0, 8);
+}
+
+function pick(source, patterns) {
+  for (const pattern of patterns) {
+    const match = source.match(pattern);
+    if (match && match[1]) return match[1];
+  }
+  return '';
+}
+
+function htmlToText(value) {
+  return value
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeRating(value) {
+  const match = value.match(/([1-5](?:[.,]\d)?)/);
+  return match ? match[1].replace(',', '.') : '5';
+}
+
+function uniqueByText(items) {
+  const seen = new Set();
+  return items.filter(item => {
+    const key = item.text.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
