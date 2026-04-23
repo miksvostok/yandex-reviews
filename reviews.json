@@ -1,0 +1,455 @@
+<div class="ya-reviews-block">
+  <div class="ya-reviews-top">
+    <div class="ya-reviews-badge">
+      <span class="ya-reviews-badge-text">Все отзывы</span>
+      <span class="ya-reviews-badge-logo">Я</span>
+      <span class="ya-reviews-badge-rating">4.7</span>
+    </div>
+  </div>
+
+  <div class="ya-reviews-subtitle" id="yaReviewsCount">Загрузка отзывов...</div>
+
+  <div class="ya-reviews-slider-wrap">
+    <button class="ya-reviews-arrow ya-reviews-arrow-prev" id="yaPrev" type="button" aria-label="Назад">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M14.7 6.3a1 1 0 0 1 0 1.4L10.41 12l4.3 4.3a1 1 0 1 1-1.42 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.41 0Z" fill="currentColor"/>
+      </svg>
+    </button>
+
+    <div class="ya-reviews-viewport" id="yaViewport">
+      <div class="ya-reviews-track" id="yaTrack"></div>
+    </div>
+
+    <button class="ya-reviews-arrow ya-reviews-arrow-next" id="yaNext" type="button" aria-label="Вперёд">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M9.3 17.7a1 1 0 0 1 0-1.4l4.29-4.3-4.3-4.3a1 1 0 1 1 1.42-1.4l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 0 1-1.41 0Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="ya-reviews-dots" id="yaDots"></div>
+</div>
+
+<style>
+  .ya-reviews-block {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 72px 28px;
+    font-family: Arial, sans-serif;
+    color: #1f1f1f;
+    background: #f3f3f5;
+  }
+
+  .ya-reviews-top {
+    margin-bottom: 14px;
+  }
+
+  .ya-reviews-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .ya-reviews-badge-text {
+    font-weight: 600;
+    color: #1f1f1f;
+  }
+
+  .ya-reviews-badge-logo {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fc3f1d;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 20px;
+  }
+
+  .ya-reviews-badge-rating {
+    font-weight: 700;
+    color: #6a6e7a;
+  }
+
+  .ya-reviews-subtitle {
+    margin-bottom: 18px;
+    font-size: 14px;
+    color: #6a6e7a;
+  }
+
+  .ya-reviews-slider-wrap {
+    position: relative;
+  }
+
+  .ya-reviews-viewport {
+    overflow: hidden;
+  }
+
+  .ya-reviews-track {
+    display: flex;
+    gap: 18px;
+    transition: transform .35s ease;
+    will-change: transform;
+  }
+
+  .ya-review-card {
+    flex: 0 0 calc(33.333% - 12px);
+    min-height: 228px;
+    background: #fff;
+    border-radius: 22px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .10);
+    border: 1px solid rgba(0,0,0,.04);
+    padding: 18px 18px 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ya-review-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .ya-review-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #d9ced9;
+    color: transparent;
+    flex: 0 0 38px;
+  }
+
+  .ya-review-meta {
+    min-width: 0;
+  }
+
+  .ya-review-stars {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+
+  .ya-review-star {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+  }
+
+  .ya-review-name {
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: #2a2d33;
+    margin-bottom: 2px;
+    word-break: break-word;
+  }
+
+  .ya-review-date {
+    font-size: 14px;
+    line-height: 1.2;
+    color: #6f7480;
+  }
+
+  .ya-review-text {
+    font-size: 16px;
+    line-height: 1.52;
+    color: #4b5563;
+    margin-top: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 122px;
+  }
+
+  .ya-review-link {
+    margin-top: auto;
+    padding-top: 14px;
+    font-size: 13px;
+    color: #8a8f99;
+    text-decoration: underline;
+  }
+
+  .ya-reviews-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border: 1px solid #d7d9de;
+    border-radius: 50%;
+    background: #f3f3f5;
+    color: #8a8f99;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+    transition: .2s ease;
+    box-shadow: none;
+  }
+
+  .ya-reviews-arrow:hover {
+    background: #fff;
+    color: #4a4f59;
+  }
+
+  .ya-reviews-arrow:disabled {
+    opacity: .45;
+    cursor: default;
+  }
+
+  .ya-reviews-arrow-prev {
+    left: -56px;
+  }
+
+  .ya-reviews-arrow-next {
+    right: -56px;
+  }
+
+  .ya-reviews-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .ya-reviews-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #c9ced7;
+    transition: .2s ease;
+  }
+
+  .ya-reviews-dot.active {
+    background: #31374a;
+  }
+
+  @media (max-width: 1199px) {
+    .ya-reviews-block {
+      padding: 0 54px 24px;
+    }
+
+    .ya-review-card {
+      flex: 0 0 calc(50% - 9px);
+    }
+
+    .ya-reviews-arrow-prev {
+      left: -42px;
+    }
+
+    .ya-reviews-arrow-next {
+      right: -42px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .ya-reviews-block {
+      padding: 0 16px 20px;
+    }
+
+    .ya-review-card {
+      flex: 0 0 100%;
+      min-height: auto;
+    }
+
+    .ya-reviews-arrow {
+      display: none;
+    }
+
+    .ya-review-text {
+      min-height: auto;
+    }
+
+    .ya-review-name {
+      font-size: 16px;
+    }
+
+    .ya-review-text {
+      font-size: 15px;
+    }
+  }
+</style>
+
+<script>
+(function () {
+  const API_URL = 'https://yandex-reviews-sgic.vercel.app/api/reviews';
+
+  const root = document.currentScript.parentElement;
+  const track = root.querySelector('#yaTrack');
+  const dots = root.querySelector('#yaDots');
+  const viewport = root.querySelector('#yaViewport');
+  const prevBtn = root.querySelector('#yaPrev');
+  const nextBtn = root.querySelector('#yaNext');
+  const countEl = root.querySelector('#yaReviewsCount');
+
+  let reviews = [];
+  let page = 0;
+  let maxPage = 0;
+  let autoTimer = null;
+
+  function getCardsPerView() {
+    if (window.innerWidth <= 767) return 1;
+    if (window.innerWidth <= 1199) return 2;
+    return 3;
+  }
+
+  function normalizeName(name) {
+    const value = String(name || '').trim();
+    if (!value || value.toLowerCase() === 'аноним') return 'Аноним';
+    return value;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  function starSvg() {
+    return `
+      <svg class="ya-review-star" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path fill="#f5c518" d="M12 2.7l2.82 5.72 6.32.92-4.57 4.45 1.08 6.29L12 17.1l-5.65 2.98 1.08-6.29-4.57-4.45 6.32-.92L12 2.7z"/>
+      </svg>
+    `;
+  }
+
+  function getStars(rating) {
+    const safe = Math.max(1, Math.min(5, Math.round(parseFloat(rating || '5'))));
+    return Array.from({ length: safe }, starSvg).join('');
+  }
+
+  function renderDots() {
+    const count = Math.max(1, maxPage + 1);
+    dots.innerHTML = Array.from({ length: count }, (_, i) =>
+      `<span class="ya-reviews-dot${i === page ? ' active' : ''}"></span>`
+    ).join('');
+  }
+
+  function updateButtons() {
+    if (maxPage <= 0) {
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+      return;
+    }
+    prevBtn.disabled = false;
+    nextBtn.disabled = false;
+  }
+
+  function render() {
+    const cardsPerView = getCardsPerView();
+    maxPage = Math.max(0, Math.ceil(reviews.length / cardsPerView) - 1);
+    if (page > maxPage) page = maxPage;
+
+    track.innerHTML = reviews.map((item, index) => `
+      <div class="ya-review-card">
+        <div class="ya-review-head">
+          <div class="ya-review-avatar"></div>
+          <div class="ya-review-meta">
+            <div class="ya-review-stars">${getStars(item.rating)}</div>
+            <div class="ya-review-name">${escapeHtml(normalizeName(item.author))}</div>
+            <div class="ya-review-date">${escapeHtml(item.date || '')}</div>
+          </div>
+        </div>
+
+        <div class="ya-review-text">${escapeHtml(item.text || '')}</div>
+
+        <div class="ya-review-link">Отзыв из Яндекса</div>
+      </div>
+    `).join('');
+
+    const firstCard = track.querySelector('.ya-review-card');
+    const gap = 18;
+    const step = firstCard ? firstCard.getBoundingClientRect().width + gap : 0;
+    track.style.transform = `translateX(-${page * step * cardsPerView}px)`;
+
+    renderDots();
+    updateButtons();
+  }
+
+  function nextSlide() {
+    if (page >= maxPage) {
+      page = 0;
+    } else {
+      page += 1;
+    }
+    render();
+  }
+
+  function prevSlide() {
+    if (page <= 0) {
+      page = maxPage;
+    } else {
+      page -= 1;
+    }
+    render();
+  }
+
+  function startAuto() {
+    stopAuto();
+    if (maxPage > 0) {
+      autoTimer = setInterval(nextSlide, 5000);
+    }
+  }
+
+  function stopAuto() {
+    if (autoTimer) clearInterval(autoTimer);
+  }
+
+  prevBtn.addEventListener('click', function () {
+    prevSlide();
+    startAuto();
+  });
+
+  nextBtn.addEventListener('click', function () {
+    nextSlide();
+    startAuto();
+  });
+
+  viewport.addEventListener('mouseenter', stopAuto);
+  viewport.addEventListener('mouseleave', startAuto);
+  window.addEventListener('resize', function () {
+    render();
+    startAuto();
+  });
+
+  async function loadReviews() {
+    countEl.textContent = 'Загрузка отзывов...';
+
+    try {
+      const res = await fetch(API_URL + '?t=' + Date.now());
+      const data = await res.json();
+
+      if (!data || !data.ok || !Array.isArray(data.reviews)) {
+        throw new Error('Некорректный ответ API');
+      }
+
+      reviews = data.reviews.slice(0, 8);
+      countEl.textContent = `${reviews.length} отзывов из 1 источника`;
+      page = 0;
+      render();
+      startAuto();
+    } catch (e) {
+      countEl.textContent = 'Не удалось загрузить отзывы';
+      console.error('Ошибка загрузки отзывов:', e);
+    }
+  }
+
+  loadReviews();
+})();
+</script>
