@@ -1,8 +1,9 @@
-res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate');
+
 }
 
 export default async function handler(req, res) {
